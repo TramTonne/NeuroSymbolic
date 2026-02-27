@@ -59,23 +59,27 @@ conda env create -f neurocuda.yml -n neurocuda
 
 To save a datastore and build the Faiss index, run:
 ```
- MODEL=meta-llama/Llama-3.2-1B
- DSNAME=openai/gsm8k
- DSCONFIG=main
-
- python -u run_dstore.py --model_name_or_path ${MODEL} --dataset_name ${DSNAME} --dataset_config_name ${DSCONFIG} --do_eval --eval_subset validation --output_dir checkpoints/${MODEL} --dstore_dir checkpoints/${MODEL} --build_index
+MODEL=meta-llama/Llama-3.2-1B
+DSNAME=openai/gsm8k
+DSCONFIG=main
+python -u run_dstore.py --model_name_or_path ${MODEL} --dataset_name ${DSNAME} --dataset_config_name ${DSCONFIG} --do_eval --eval_subset train --output_dir checkpoints/${MODEL} --dstore_dir checkpoints/${MODEL}/${DSNAME}_small --build_index --max_eval_samples 1000
 ```
-
 
 ### Step 3: Perform clustering to setup retoMaton
 
 To build the FAISS index yourself, run:
 
 ```
- MODEL=meta-llama/Llama-3.2-1B
- DSNAME=openai/gsm8k
- DSCONFIG=main
- python -u run_dstore.py --model_name_or_path ${MODEL} --dataset_name ${DSNAME} --dataset_config_name ${DSCONFIG} --output_dir checkpoints/${MODEL} --dstore_dir checkpoints/${MODEL}/${DSNAME} --cluster_dstore --dstore_size 1549636 --num_clusters 15000 --sample_size 150000
+python -u run_dstore.py \
+--model_name_or_path meta-llama/Llama-3.2-1B \
+--dataset_name openai/gsm8k \
+--dataset_config_name main \
+--do_eval --eval_subset train \
+--output_dir checkpoints/meta-llama/Llama-3.2-1B \
+--dstore_dir checkpoints/meta-llama/Llama-3.2-1B/openai/gsm8k_small \
+--knn \
+--dstore_size 206032 \
+--max_eval_samples 1000
 
 ```
 
@@ -99,11 +103,19 @@ For example, to download the math datastore, run:
 To evaluate Local RetoMaton on the test set, run:
 
 ```
- MODEL=meta-llama/Llama-3.2-1B
- DSNAME=openai/gsm8k
- DSCONFIG=main
+export CUDA_VISIBLE_DEVICES=1
 
- python -u run_pipeline.py --model_name_or_path ${MODEL} --dataset_name ${DSNAME} --prompt --dataset_config_name ${DSCONFIG} --eval_subset test --output_dir results/${MODEL}/${DSNAME}_small --dstore_dir checkpoints/${MODEL}/${DSNAME}_small --retomaton --dstore_size 206032
+python -u run_dstore.py \
+  --model_name_or_path meta-llama/Llama-3.2-1B \
+  --dataset_name openai/gsm8k \
+  --dataset_config_name main \
+  --do_eval --eval_subset train \
+  --output_dir checkpoints/meta-llama/Llama-3.2-1B \
+  --dstore_dir checkpoints/meta-llama/Llama-3.2-1B/openai/gsm8k_small \
+  --knn \
+  --dstore_size 206032 \
+  --max_eval_samples 100 \
+  --per_device_eval_batch_size 2
 ```
 
 Additional test-time tunable hyperparameters include `--lmbda1`, which controls the interpolation between the datastore and the base language model; `--k`, specifying the number of retrieved nearest neighbors; and `--knn_temp`, the softmax temperature used to convert the retrieved distances into a probability distribution.
