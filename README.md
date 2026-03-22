@@ -136,4 +136,40 @@ If you find our work helpful, please use the following citations.
   journal={arXiv preprint arXiv:2508.19271},
   year={2025}
 }
+## FAISS GPU Support: Changes, Requirements, and Troubleshooting
+
+### Key Changes for GPU Support
+
+- **FAISS IndexIVFPQ `code_size`**: Set `code_size=32` when building the index. Larger values (e.g., 64) can cause shared memory errors on L40S GPUs.
+- **Float16 Lookup Tables**: The code uses float16 lookup tables for compatibility with GPU FAISS.
+- **Explicit `dstore_size`**: Always specify `--dstore_size` to avoid shape mismatches.
+- **GPU/CPU Fallback**: The code will attempt to use GPU FAISS if available and fall back to CPU if not. Use the `--knn_gpu` flag to control this behavior.
+- **Diagnostic Logging**: Additional logging confirms index type, device, and vector count after loading.
+
+### Environment Requirements
+
+- **FAISS-GPU Version**: Use `faiss-gpu==1.7.2`. Newer CUDA versions (12.x) and PyTorch 2.6+ may cause runtime errors (e.g., cuBLAS failures). Official support is for CUDA 11.x.
+- **PyTorch Version**: PyTorch 2.6+ is not officially supported by FAISS-GPU 1.7.2. If you encounter errors, try downgrading PyTorch or using CPU FAISS.
+- **CUDA Version**: CUDA 12.x is not officially supported. If you see shared memory or cuBLAS errors, try using a CUDA 11.x environment.
+
+### Troubleshooting
+
+- **Shared Memory Errors**: If you see errors like `faiss::gpu::StandardGpuResources::initializeForDevice: failed to allocate...`, reduce `code_size` to 32.
+- **cuBLAS/CUDA Errors**: Errors such as `CUBLAS_STATUS_EXECUTION_FAILED` are likely due to FAISS-GPU/CUDA/PyTorch incompatibility. Use CPU fallback or adjust your environment.
+- **Index Not Loading on GPU**: Ensure the `--knn_gpu` flag is set and that your environment has a compatible GPU and drivers.
+- **CPU Fallback**: If GPU support fails, set `--knn_gpu False` to force CPU FAISS. All logic is implemented for robust fallback.
+
+### Example: Building and Loading a GPU-Compatible Index
+
+```bash
+python -u run_dstore.py \
+  --model_name_or_path meta-llama/Llama-3.2-1B \
+  --dataset_name openai/gsm8k \
+  --dataset_config_name main \
+  --do_eval --eval_subset train \
+  --output_dir checkpoints/meta-llama/Llama-3.2-1B \
+  --dstore_dir checkpoints/meta-llama/Llama-3.2-1B/openai/gsm8k_small \
+  --build_index --knn_gpu True --dstore_size 206032 --max_eval_samples 1000
+```
+For further debugging, check the logs for index type, device, and vector count after loading.
 ```
