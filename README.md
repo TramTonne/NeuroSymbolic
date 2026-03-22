@@ -136,6 +136,7 @@ If you find our work helpful, please use the following citations.
   journal={arXiv preprint arXiv:2508.19271},
   year={2025}
 }
+```
 ## FAISS GPU Support: Changes, Requirements, and Troubleshooting
 
 ### Key Changes for GPU Support
@@ -172,4 +173,3 @@ python -u run_dstore.py \
   --build_index --knn_gpu True --dstore_size 206032 --max_eval_samples 1000
 ```
 For further debugging, check the logs for index type, device, and vector count after loading.
-```
